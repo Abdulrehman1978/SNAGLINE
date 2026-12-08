@@ -53,7 +53,12 @@ def test_ml_ensemble_noop_without_scores():
     assert orch.observe(_ev()) is None
 
 
-@pytest.mark.parametrize("detector", [None, object()])
+class _AsyncDetector:
+    async def observe(self, event: StepEvent) -> FailureRisk | None:
+        return None
+
+
+@pytest.mark.parametrize("detector", [None, object(), _AsyncDetector, _AsyncDetector()])
 def test_ml_ensemble_rejects_invalid_detector_elements(detector: object) -> None:
     with pytest.raises(ValueError, match=r"detectors\[0\].*observe"):
         MLOrchestrator(cast(Any, [detector]))

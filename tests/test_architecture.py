@@ -72,13 +72,33 @@ def test_custom_detector_and_sink_plug_in_without_core_changes():
     assert sink.risks[0].trigger == "custom_flag"
 
 
-@pytest.mark.parametrize("detector", [None, object()])
+class _NoResetDetector:
+    def observe(self, event: StepEvent) -> FailureRisk | None:
+        return None
+
+
+class _AsyncDetector:
+    async def observe(self, event: StepEvent) -> FailureRisk | None:
+        return None
+
+    def reset(self, episode_id: str) -> None:
+        pass
+
+
+class _AsyncSink:
+    async def emit(self, risk: FailureRisk) -> None:
+        pass
+
+
+@pytest.mark.parametrize(
+    "detector", [None, object(), _NoResetDetector, _NoResetDetector(), _AsyncDetector()]
+)
 def test_monitor_rejects_invalid_detector_elements(detector: object) -> None:
-    with pytest.raises(ValueError, match=r"detectors\[0\].*observe"):
+    with pytest.raises(ValueError, match=r"detectors\[0\]"):
         Monitor(cast(Any, [detector]), [])
 
 
-@pytest.mark.parametrize("sink", [None, object()])
+@pytest.mark.parametrize("sink", [None, object(), _AsyncSink, _AsyncSink()])
 def test_monitor_rejects_invalid_sink_elements(sink: object) -> None:
     with pytest.raises(ValueError, match=r"sinks\[0\].*emit"):
         Monitor([], cast(Any, [sink]))
@@ -88,6 +108,14 @@ def test_add_sink_rejects_invalid_sink() -> None:
     monitor = Monitor([], [])
     with pytest.raises(ValueError, match=r"sink.*emit"):
         monitor.add_sink(cast(Any, None))
+
+
+def test_add_sink_rejects_class_and_async_sink() -> None:
+    monitor = Monitor([], [])
+    with pytest.raises(ValueError, match="synchronous callable emit"):
+        monitor.add_sink(cast(Any, _AsyncSink))
+    with pytest.raises(ValueError, match="synchronous callable emit"):
+        monitor.add_sink(cast(Any, _AsyncSink()))
 
 
 def test_per_episode_state_is_isolated_and_persists():

@@ -47,7 +47,7 @@ from snagline.calibration import (
     resolve_baseline_profile,
 )
 from snagline.config import Config, validate_halt_timeout_s, validate_policy
-from snagline.detectors.base import Detector
+from snagline.detectors.base import Detector, has_sync_callable_method
 from snagline.events import StepEvent
 from snagline.risk import FailureRisk, _is_finite_number
 from snagline.sinks.base import (
@@ -280,16 +280,24 @@ class Monitor:
         min_severity_for_halt: float | None = None,
         config: Config | None = None,
     ) -> None:
-        self._detectors = list(detectors)
-        self._sinks = list(sinks)
-        for index, detector in enumerate(self._detectors):
-            if not callable(getattr(detector, "observe", None)):
+        detector_list = list(detectors)
+        sink_list = list(sinks)
+        for index, detector in enumerate(detector_list):
+            if not has_sync_callable_method(detector, "observe"):
                 raise ValueError(
-                    f"detectors[{index}] must provide a callable observe method"
+                    f"detectors[{index}] must provide a synchronous callable observe method"
                 )
-        for index, sink in enumerate(self._sinks):
-            if not callable(getattr(sink, "emit", None)):
-                raise ValueError(f"sinks[{index}] must provide a callable emit method")
+            if not has_sync_callable_method(detector, "reset"):
+                raise ValueError(
+                    f"detectors[{index}] must provide a synchronous callable reset method"
+                )
+        for index, sink in enumerate(sink_list):
+            if not has_sync_callable_method(sink, "emit"):
+                raise ValueError(
+                    f"sinks[{index}] must provide a synchronous callable emit method"
+                )
+        self._detectors = detector_list
+        self._sinks = sink_list
         self._state = state_backend or default_state_backend()
         # Horizon-scale time axis (issue #92). Inert unless one of the opt-in
         # horizon knobs is set on the config; all state lives in ``_clocks``,
@@ -860,8 +868,8 @@ class Monitor:
         #399). A sink registered mid-dispatch receives the *next* dispatched
         risk, not the one in flight.
         """
-        if not callable(getattr(sink, "emit", None)):
-            raise ValueError("sink must provide a callable emit method")
+        if not has_sync_callable_method(sink, "emit"):
+            raise ValueError("sink must provide a synchronous callable emit method")
         self._sinks.append(sink)
 
     def remove_sink(self, sink: AlertSink) -> bool:
