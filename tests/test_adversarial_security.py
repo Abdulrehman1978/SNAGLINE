@@ -142,7 +142,7 @@ def test_monitor_pipeline_hard_fail_open_guarantee():
             raise RuntimeError("Detector exploded!")
 
         def reset(self, episode_id: str) -> None:
-            pass
+            """This detector keeps no per-episode state to reset."""
 
     detector = CrashingDetector()
     monitor = Monitor(detectors=[detector], sinks=[], fail_open=True)  # type: ignore[list-item]

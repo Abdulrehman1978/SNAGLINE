@@ -73,21 +73,24 @@ def test_custom_detector_and_sink_plug_in_without_core_changes():
 
 
 class _NoResetDetector:
-    def observe(self, event: StepEvent) -> FailureRisk | None:
+    @staticmethod
+    def observe(event: StepEvent) -> FailureRisk | None:
         return None
 
 
 class _AsyncDetector:
-    async def observe(self, event: StepEvent) -> FailureRisk | None:
+    @staticmethod
+    async def observe(event: StepEvent) -> FailureRisk | None:
         return None
 
     def reset(self, episode_id: str) -> None:
-        pass
+        """Keep the fake detector's reset method intentionally empty."""
 
 
 class _AsyncSink:
-    async def emit(self, risk: FailureRisk) -> None:
-        pass
+    @staticmethod
+    async def emit(risk: FailureRisk) -> None:
+        """Keep the fake sink's emit method intentionally empty."""
 
 
 @pytest.mark.parametrize(

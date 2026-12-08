@@ -54,7 +54,8 @@ def test_ml_ensemble_noop_without_scores():
 
 
 class _AsyncDetector:
-    async def observe(self, event: StepEvent) -> FailureRisk | None:
+    @staticmethod
+    async def observe(event: StepEvent) -> FailureRisk | None:
         return None
 
 
