@@ -282,6 +282,14 @@ class Monitor:
     ) -> None:
         self._detectors = list(detectors)
         self._sinks = list(sinks)
+        for index, detector in enumerate(self._detectors):
+            if not callable(getattr(detector, "observe", None)):
+                raise ValueError(
+                    f"detectors[{index}] must provide a callable observe method"
+                )
+        for index, sink in enumerate(self._sinks):
+            if not callable(getattr(sink, "emit", None)):
+                raise ValueError(f"sinks[{index}] must provide a callable emit method")
         self._state = state_backend or default_state_backend()
         # Horizon-scale time axis (issue #92). Inert unless one of the opt-in
         # horizon knobs is set on the config; all state lives in ``_clocks``,
@@ -852,6 +860,8 @@ class Monitor:
         #399). A sink registered mid-dispatch receives the *next* dispatched
         risk, not the one in flight.
         """
+        if not callable(getattr(sink, "emit", None)):
+            raise ValueError("sink must provide a callable emit method")
         self._sinks.append(sink)
 
     def remove_sink(self, sink: AlertSink) -> bool:

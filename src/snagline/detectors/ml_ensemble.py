@@ -61,6 +61,11 @@ class MLOrchestrator:
         model: Callable[[list[float]], float] | None = None,
     ) -> None:
         self._base = list(detectors)
+        for index, detector in enumerate(self._base):
+            if not callable(getattr(detector, "observe", None)):
+                raise ValueError(
+                    f"detectors[{index}] must provide a callable observe method"
+                )
         self._cfg = config or Config()
         self._model = model
         # A faulty base detector must not spam the logs on every step; mirror
